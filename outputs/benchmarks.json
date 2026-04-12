@@ -1,0 +1,65 @@
+[
+  {
+    "algorithm": "apriori",
+    "n_transactions": 2000,
+    "wall_time_sec": 7.367548700000043,
+    "rss_delta_mb": 3.359375,
+    "notes": "mean over timed_runs; rss delta is rough process RSS"
+  },
+  {
+    "algorithm": "pcy_pairs",
+    "n_transactions": 2000,
+    "wall_time_sec": 0.08355989999836311,
+    "rss_delta_mb": 1.00390625,
+    "notes": "mean over timed_runs; rss delta is rough process RSS"
+  },
+  {
+    "algorithm": "fp_growth",
+    "n_transactions": 2000,
+    "wall_time_sec": 0.03893850000167731,
+    "rss_delta_mb": 2.796875,
+    "notes": "mean over timed_runs; rss delta is rough process RSS"
+  },
+  {
+    "algorithm": "apriori",
+    "n_transactions": 8000,
+    "wall_time_sec": 66.9711704000074,
+    "rss_delta_mb": 1.2421875,
+    "notes": "mean over timed_runs; rss delta is rough process RSS"
+  },
+  {
+    "algorithm": "pcy_pairs",
+    "n_transactions": 8000,
+    "wall_time_sec": 0.19170980001217686,
+    "rss_delta_mb": 1.05078125,
+    "notes": "mean over timed_runs; rss delta is rough process RSS"
+  },
+  {
+    "algorithm": "fp_growth",
+    "n_transactions": 8000,
+    "wall_time_sec": 0.2023260999994818,
+    "rss_delta_mb": 11.14453125,
+    "notes": "mean over timed_runs; rss delta is rough process RSS"
+  },
+  {
+    "algorithm": "apriori",
+    "n_transactions": 25000,
+    "wall_time_sec": 2623.7856955999887,
+    "rss_delta_mb": 0.0,
+    "notes": "mean over timed_runs; rss delta is rough process RSS"
+  },
+  {
+    "algorithm": "pcy_pairs",
+    "n_transactions": 25000,
+    "wall_time_sec": 0.6687791000003926,
+    "rss_delta_mb": 0.0,
+    "notes": "mean over timed_runs; rss delta is rough process RSS"
+  },
+  {
+    "algorithm": "fp_growth",
+    "n_transactions": 25000,
+    "wall_time_sec": 1.5315601999900537,
+    "rss_delta_mb": 40.4921875,
+    "notes": "mean over timed_runs; rss delta is rough process RSS"
+  }
+]

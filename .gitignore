@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# Data & secrets
+data/raw/*.csv
+data/raw/*.zip
+!data/raw/.gitkeep
+# Large mined outputs (uncomment if needed)
+# outputs/*.json
+.kaggle/
+
+# IDE
+.idea/
+.vscode/

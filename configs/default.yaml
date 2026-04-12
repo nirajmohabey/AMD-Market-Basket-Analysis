@@ -1,0 +1,30 @@
+# Paths (relative to project root unless absolute)
+paths:
+  # Used only when: python main.py mine --csv  (default mine = synthetic, no file read)
+  actors_csv: "data/raw/actors.csv"
+  output_dir: "outputs"
+
+# Basket construction
+pipeline:
+  sample_fraction: 1.0
+  random_seed: 42
+  min_basket_size: 2
+
+# Frequent pattern mining
+mining:
+  min_support: 10
+  min_support_fraction: null
+  max_itemset_size: 3
+  pcy_bucket_count: 1000019
+
+# Recommendation rules
+recommendation:
+  min_confidence: 0.08
+  top_k: 15
+
+# Benchmarks
+benchmark:
+  sample_sizes: [1500, 5000, 12000]
+  warmup_runs: 0
+  timed_runs: 1
+  enable_spark: false

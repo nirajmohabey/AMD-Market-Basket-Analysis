@@ -1,0 +1,21 @@
+# Core
+numpy>=1.24.0
+pandas>=2.0.0
+pyyaml>=6.0.1
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+
+# API
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+
+# Optional: distributed benchmarks (install for Spark comparisons)
+# pyspark>=3.5.0
+
+# Dev / test
+pytest>=7.4.0
+pytest-cov>=4.1.0
+httpx>=0.26.0
+
+# Benchmarking memory (cross-platform)
+psutil>=5.9.0
