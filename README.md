@@ -1,8 +1,8 @@
-# Scalable Market-Basket Mining & Co-Occurrence Recommendations
+# Market-basket analysis
 
 ## 1. Executive Summary
 
-End-to-end **frequent itemset mining** and **interpretable association-rule recommendations** over “baskets” of items (movies → actors). The system implements **Apriori (general k-itemsets)**, **PCY (pair mining with deterministic hashing)**, **FP-Growth**, and optional **PySpark** pair miners for scale experiments. A **FastAPI** service and **CLI** expose “if you like X, consider Y” rules with confidence and lift—suitable for portfolio demos without notebooks or Colab.
+Which actors tend to appear in the same movies? Apriori, PCY, and FP-Growth find recurring combinations. The CLI and API return related items with confidence and lift scores.
 
 ## 2. Problem
 
