@@ -103,7 +103,7 @@ def cmd_mine(config: str | None, synthetic: bool) -> int:
             print(str(e), file=sys.stderr)
             return 1
         except ValueError as e:
-            print(f"CSV validation error: {e}", file=sys.stderr)
+            print(f"CSV validation error: {str(e)!r}", file=sys.stderr)
             return 1
 
     txs = ds.transactions
@@ -190,10 +190,11 @@ def cmd_recommend(item: str, top_k: int, config: str | None) -> int:
         print("Run `python main.py mine` first.", file=sys.stderr)
         return 1
     engine = RecommendationEngine.load(model_path)
-    if engine.resolve_item(item) is None:
-        print(f"Unknown item: {item!r}. Try an actor/item name from your dataset.", file=sys.stderr)
+    item_id = engine.resolve_item(item)
+    if item_id is None:
+        print("Unknown item. Try an exact actor/item name from your dataset.", file=sys.stderr)
         return 1
-    rules = engine.recommend(item, top_k=top_k)
+    rules = engine.recommend_by_id(item_id, top_k)
     if not rules:
         print(
             "No rules met the confidence threshold. "
@@ -202,7 +203,7 @@ def cmd_recommend(item: str, top_k: int, config: str | None) -> int:
         return 0
     for r in rules:
         print(
-            f"{r.antecedent} -> {r.consequent}  "
+            f"{r.antecedent!r} -> {r.consequent!r}  "
             f"conf={r.confidence} lift={r.lift} support={r.support}"
         )
     return 0
@@ -217,7 +218,7 @@ def cmd_serve(host: str, port: int, config: str | None) -> int:
     from api.app import create_app
 
     api_app = create_app(model_path)
-    uvicorn.run(api_app, host=host, port=port, log_level="info")
+    uvicorn.run(api_app, host=host, port=port, log_level="info", limit_concurrency=32)
     return 0
 
 
@@ -270,7 +271,11 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
-    code: int = args._run(args)
+    try:
+        code: int = args._run(args)
+    except ValueError as exc:
+        print(f"Invalid input: {str(exc)!r}", file=sys.stderr)
+        code = 1
     raise SystemExit(code)
 
 
