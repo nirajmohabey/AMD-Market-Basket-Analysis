@@ -8,6 +8,7 @@ from pathlib import Path
 DEFAULT_ACTORS_FILENAME = "actors.csv"
 
 REQUIRED_COLUMNS: tuple[str, ...] = ("id", "name")
+MAX_NAME_LENGTH = 128
 
 DATA_CONTRACT_SUMMARY = (
     f"Required file: data/raw/{DEFAULT_ACTORS_FILENAME} (or paths.actors_csv in YAML). "

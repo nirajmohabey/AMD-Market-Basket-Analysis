@@ -5,6 +5,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from pipeline.data_contract import MAX_NAME_LENGTH
+
 
 @dataclass(frozen=True)
 class Rule:
@@ -62,19 +64,17 @@ class RecommendationEngine:
             self._forward[k].sort(key=lambda x: (-x[1], -x[3], x[0]))
 
     def resolve_item(self, name: str) -> int | None:
-        key = name.strip().lower()
-        if key in self._name_to_id:
-            return self._name_to_id[key]
-        # substring match for usability
-        for n, i in self._name_to_id.items():
-            if key in n or n in key:
-                return i
-        return None
+        if len(name) > MAX_NAME_LENGTH or not name.strip():
+            return None
+        return self._name_to_id.get(name.strip().lower())
 
     def recommend(self, item_name: str, top_k: int = 15) -> list[Rule]:
         item_id = self.resolve_item(item_name)
         if item_id is None:
             return []
+        return self.recommend_by_id(item_id, top_k)
+
+    def recommend_by_id(self, item_id: int, top_k: int = 15) -> list[Rule]:
         cands = self._forward.get(item_id, [])[:top_k]
         ant_name = self._id_to_name.get(item_id, str(item_id))
         rules: list[Rule] = []

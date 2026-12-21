@@ -52,6 +52,15 @@ When you opt in with **`python main.py mine --csv`**, the pipeline reads **exact
 | **Typing** | `id` must be integer-valued after stripping blanks. `name` non-empty string after strip. |
 | **Duplicates** | Duplicate (`id`, `name`) rows are tolerated; the basket is the set of distinct items per `id`. |
 
+The local CSV reader accepts up to 8 MiB, 100,000 rows, 20,000 baskets,
+10,000 unique labels and 32 distinct items per basket. Lines are limited to
+4,096 characters and labels to 128 printable characters. These checks run
+before sampling. Apriori allows up to five levels, two million combination
+visits per level and 200,000 candidates or results. Split large feeds before
+processing. For supplier files, isolate each job in a container with no
+network, a read-only input mount, one CPU, 1 GiB memory, a 256 MiB output
+quota and a 5-minute wall-clock timeout enforced by the job runner.
+
 **Example schema (first rows):**
 
 | id | name |
@@ -142,7 +151,12 @@ Rules are built from **frequent pairs** and **singleton** supports:
 - **Confidence** P(B|A) = support(A∪B) / support(A)
 - **Lift** = confidence / P(B)
 
-The engine indexes **A → top consequents** for fast lookup; names resolve case-insensitively with light fuzzy substring fallback.
+The engine uses exact case-insensitive lookup after trimming whitespace.
+Use a complete item name of up to 128 characters. The API accepts a maximum
+2 KiB query string and 120 recommendation requests per minute per process.
+The CLI server limits concurrency to 32. For non-loopback deployments, use a
+reverse proxy limiting request targets to 2 KiB, client rates to 120 requests
+per minute and concurrent requests to 32 or fewer.
 
 ## 9. API / usage
 

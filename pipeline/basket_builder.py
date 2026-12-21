@@ -1,11 +1,19 @@
 from __future__ import annotations
 
+import csv
+import io
 from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
 
-from pipeline.data_contract import REQUIRED_COLUMNS, missing_csv_message, validate_actors_columns_present
+from pipeline.data_contract import MAX_NAME_LENGTH, missing_csv_message, validate_actors_columns_present
+
+MAX_CSV_BYTES = 8 * 1024 * 1024
+MAX_ROWS = 100_000
+MAX_ITEMS = 10_000
+MAX_BASKETS = 20_000
+MAX_BASKET_SIZE = 32
 
 
 @dataclass(frozen=True)
@@ -34,44 +42,55 @@ def build_baskets_from_actors_csv(
     if not csv_path.is_file():
         raise FileNotFoundError(missing_csv_message(csv_path))
 
+    # Read one bounded snapshot. In particular, never infer compression from
+    # the filename or normalize control characters before checking the label.
+    with csv_path.open("rb") as source:
+        data = source.read(MAX_CSV_BYTES + 1)
+    if len(data) > MAX_CSV_BYTES:
+        raise ValueError("CSV byte limit exceeded")
+
+    def bounded_lines():
+        for line in io.StringIO(data.decode("utf-8-sig"), newline=""):
+            if len(line) > 4096:
+                raise ValueError("CSV line too long")
+            yield line
+
+    names: dict[str, int] = {}
+    baskets: dict[int, set[int]] = {}
     try:
-        df = pd.read_csv(csv_path, usecols=list(REQUIRED_COLUMNS))
-    except ValueError as e:
-        probe = pd.read_csv(csv_path, nrows=0)
-        try:
-            validate_actors_columns_present(list(probe.columns))
-        except ValueError as ve:
-            raise ValueError(f"{csv_path}: {ve}") from ve
-        raise ValueError(
-            f"Could not read columns {list(REQUIRED_COLUMNS)} from {csv_path}: {e}"
-        ) from e
-    df = df.dropna(subset=["id", "name"])
-    df["id"] = df["id"].astype(int)
-    df["name"] = df["name"].astype(str).str.strip()
-    df = df[df["name"] != ""]
+        rows = csv.DictReader(bounded_lines(), strict=True)
+        validate_actors_columns_present(rows.fieldnames or [])
+        for count, row in enumerate(rows, 1):
+            if count > MAX_ROWS:
+                raise ValueError("CSV row limit exceeded")
+            name = row.get("name") or ""
+            if len(name) > MAX_NAME_LENGTH or not name.isprintable():
+                raise ValueError("Invalid item name")
+            name = name.strip()
+            raw_id = (row.get("id") or "").strip()
+            if not name or not raw_id:
+                continue
+            try:
+                basket_id = int(raw_id)
+            except ValueError:
+                raise ValueError("Invalid basket id") from None
+            item = names.setdefault(name, len(names) + 1)
+            basket = baskets.setdefault(basket_id, set())
+            basket.add(item)
+            if len(names) > MAX_ITEMS or len(baskets) > MAX_BASKETS:
+                raise ValueError("CSV item or basket count limit exceeded")
+            if len(basket) > MAX_BASKET_SIZE:
+                raise ValueError("Basket contains too many distinct items")
+    except (csv.Error, UnicodeDecodeError):
+        raise ValueError("Invalid UTF-8 CSV") from None
 
-    unique_names = df["name"].unique()
-    name_to_id = {name: i + 1 for i, name in enumerate(unique_names)}
-    id_to_name = {i + 1: name for i, name in enumerate(unique_names)}
-    df["actor_id"] = df["name"].map(name_to_id)
-
-    basket_series = df.groupby("id")["actor_id"].apply(lambda s: frozenset(s.tolist()))
-    basket_df = basket_series.reset_index(name="basket")
-
+    series = pd.Series([frozenset(baskets[key]) for key in sorted(baskets)], dtype=object)
     if sample_fraction < 1.0:
-        basket_df = basket_df.sample(
-            frac=sample_fraction, random_state=random_seed
-        ).reset_index(drop=True)
-
-    transactions = [
-        row["basket"]
-        for _, row in basket_df.iterrows()
-        if len(row["basket"]) >= min_basket_size
-    ]
-
+        series = series.sample(frac=sample_fraction, random_state=random_seed)
+    transactions = [items for items in series if len(items) >= min_basket_size]
     return BasketDataset(
         transactions=transactions,
-        id_to_name=id_to_name,
-        name_to_id=name_to_id,
+        id_to_name={item: name for name, item in names.items()},
+        name_to_id=names,
         n_movies=len(transactions),
     )
