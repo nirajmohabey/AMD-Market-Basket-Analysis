@@ -51,6 +51,7 @@ When you opt in with **`python main.py mine --csv`**, the pipeline reads **exact
 | **Semantics** | `id` = basket / transaction identifier (e.g. movie id). `name` = item label in that basket (e.g. actor name). One row = one membership of `name` in basket `id`. |
 | **Typing** | `id` must be integer-valued after stripping blanks. `name` non-empty string after strip. |
 | **Duplicates** | Duplicate (`id`, `name`) rows are tolerated; the basket is the set of distinct items per `id`. |
+| **Letter case** | Names that differ only by case or outer spaces are one item. Support counts use the same rule as lookup. Results show the first spelling in the file. |
 
 The local CSV reader accepts up to 8 MiB, 100,000 rows, 20,000 baskets,
 10,000 unique labels and 32 distinct items per basket. Lines are limited to

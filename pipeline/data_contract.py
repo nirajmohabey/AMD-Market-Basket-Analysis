@@ -10,6 +10,16 @@ DEFAULT_ACTORS_FILENAME = "actors.csv"
 REQUIRED_COLUMNS: tuple[str, ...] = ("id", "name")
 MAX_NAME_LENGTH = 128
 
+
+def item_key(name: str) -> str:
+    """The one rule for when two names are the same item: ignore case and outer spaces.
+
+    Mining and lookup must share it. Otherwise spellings split support between items
+    that a search cannot tell apart.
+    """
+    return name.strip().casefold()
+
+
 DATA_CONTRACT_SUMMARY = (
     f"Required file: data/raw/{DEFAULT_ACTORS_FILENAME} (or paths.actors_csv in YAML). "
     f"Required columns: {', '.join(REQUIRED_COLUMNS)}. "

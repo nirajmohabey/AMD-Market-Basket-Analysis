@@ -5,7 +5,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from pipeline.data_contract import MAX_NAME_LENGTH
+from pipeline.data_contract import MAX_NAME_LENGTH, item_key
 
 
 @dataclass(frozen=True)
@@ -15,6 +15,14 @@ class Rule:
     support: int
     confidence: float
     lift: float
+
+
+def _lookup(id_to_name: dict[int, str]) -> dict[str, int]:
+    keys: dict[str, int] = {}
+    for item_id, name in id_to_name.items():
+        if keys.setdefault(item_key(name), item_id) != item_id:
+            raise ValueError("Item names differ only by case. Run `python main.py mine` again.")
+    return keys
 
 
 class RecommendationEngine:
@@ -32,7 +40,7 @@ class RecommendationEngine:
         min_confidence: float = 0.08,
     ) -> None:
         self._id_to_name = id_to_name
-        self._name_to_id = {v.lower(): k for k, v in id_to_name.items()}
+        self._name_to_id = _lookup(id_to_name)
         self._n = max(1, n_transactions)
         self._min_confidence = min_confidence
         self._forward: dict[int, list[tuple[int, float, int, float]]] = {}
@@ -66,7 +74,7 @@ class RecommendationEngine:
     def resolve_item(self, name: str) -> int | None:
         if len(name) > MAX_NAME_LENGTH or not name.strip():
             return None
-        return self._name_to_id.get(name.strip().lower())
+        return self._name_to_id.get(item_key(name))
 
     def recommend(self, item_name: str, top_k: int = 15) -> list[Rule]:
         item_id = self.resolve_item(item_name)
@@ -120,9 +128,7 @@ class RecommendationEngine:
         forward_raw = payload["forward"]
         eng = object.__new__(cls)
         eng._id_to_name = id_to_name
-        eng._name_to_id = {str(k): int(v) for k, v in payload.get("name_to_id", {}).items()}
-        if not eng._name_to_id:
-            eng._name_to_id = {v.lower(): k for k, v in id_to_name.items()}
+        eng._name_to_id = _lookup(id_to_name)
         eng._n = n
         eng._min_confidence = min_c
         eng._forward = {}

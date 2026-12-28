@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from pipeline.data_contract import MAX_NAME_LENGTH, missing_csv_message, validate_actors_columns_present
+from pipeline.data_contract import MAX_NAME_LENGTH, item_key, missing_csv_message, validate_actors_columns_present
 
 MAX_CSV_BYTES = 8 * 1024 * 1024
 MAX_ROWS = 100_000
@@ -55,7 +55,8 @@ def build_baskets_from_actors_csv(
                 raise ValueError("CSV line too long")
             yield line
 
-    names: dict[str, int] = {}
+    keys: dict[str, int] = {}
+    id_to_name: dict[int, str] = {}  # The first spelling seen is the one shown.
     baskets: dict[int, set[int]] = {}
     try:
         rows = csv.DictReader(bounded_lines(), strict=True)
@@ -74,10 +75,11 @@ def build_baskets_from_actors_csv(
                 basket_id = int(raw_id)
             except ValueError:
                 raise ValueError("Invalid basket id") from None
-            item = names.setdefault(name, len(names) + 1)
+            item = keys.setdefault(item_key(name), len(keys) + 1)
+            id_to_name.setdefault(item, name)
             basket = baskets.setdefault(basket_id, set())
             basket.add(item)
-            if len(names) > MAX_ITEMS or len(baskets) > MAX_BASKETS:
+            if len(keys) > MAX_ITEMS or len(baskets) > MAX_BASKETS:
                 raise ValueError("CSV item or basket count limit exceeded")
             if len(basket) > MAX_BASKET_SIZE:
                 raise ValueError("Basket contains too many distinct items")
@@ -90,7 +92,7 @@ def build_baskets_from_actors_csv(
     transactions = [items for items in series if len(items) >= min_basket_size]
     return BasketDataset(
         transactions=transactions,
-        id_to_name={item: name for name, item in names.items()},
-        name_to_id=names,
+        id_to_name=id_to_name,
+        name_to_id={name: item for item, name in id_to_name.items()},
         n_movies=len(transactions),
     )
