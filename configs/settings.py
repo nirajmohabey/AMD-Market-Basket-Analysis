@@ -19,6 +19,14 @@ class PipelineConfig(BaseModel):
     min_basket_size: int = 2
 
 
+class SyntheticConfig(BaseModel):
+    n_transactions: int = 8_000
+    n_items: int = 400
+    avg_basket_size: int = 10
+    planted_groups: list[list[int]] = Field(default_factory=list)
+    group_rate: float = Field(default=0.02, gt=0, le=1)
+
+
 class MiningConfig(BaseModel):
     min_support: int = 10
     """If set, overrides min_support with max(1, int(fraction * n_transactions))."""
@@ -48,6 +56,7 @@ class AppSettings(BaseSettings):
 
     paths: PathsConfig = Field(default_factory=PathsConfig)
     pipeline: PipelineConfig = Field(default_factory=PipelineConfig)
+    synthetic: SyntheticConfig = Field(default_factory=SyntheticConfig)
     mining: MiningConfig = Field(default_factory=MiningConfig)
     recommendation: RecommendationConfig = Field(default_factory=RecommendationConfig)
     benchmark: BenchmarkConfig = Field(default_factory=BenchmarkConfig)
@@ -57,6 +66,7 @@ class AppSettings(BaseSettings):
         return cls(
             paths=PathsConfig(**data.get("paths", {})),
             pipeline=PipelineConfig(**data.get("pipeline", {})),
+            synthetic=SyntheticConfig(**data.get("synthetic", {})),
             mining=MiningConfig(**data.get("mining", {})),
             recommendation=RecommendationConfig(**data.get("recommendation", {})),
             benchmark=BenchmarkConfig(**data.get("benchmark", {})),

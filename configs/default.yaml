@@ -10,6 +10,15 @@ pipeline:
   random_seed: 42
   min_basket_size: 2
 
+# Default data for `mine`. Each group is added to about 2% of the baskets, so there is a known
+# answer to find. The rest of every basket is random.
+synthetic:
+  n_transactions: 8000
+  n_items: 400
+  avg_basket_size: 10
+  group_rate: 0.02
+  planted_groups: [[51, 52, 53], [120, 240], [301, 302, 303, 304]]
+
 # Frequent pattern mining
 mining:
   min_support: 10

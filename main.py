@@ -22,7 +22,7 @@ from evaluation.correctness import (
     singletons_from_itemsets,
 )
 from pipeline.basket_builder import BasketDataset, build_baskets_from_actors_csv
-from pipeline.synthetic import make_synthetic_baskets, trivial_id_map
+from pipeline.synthetic import group_recovery, make_synthetic_baskets, trivial_id_map
 from pipeline.writer import itemsets_to_jsonable, write_json
 from recommendation.engine import RecommendationEngine
 
@@ -75,10 +75,12 @@ def cmd_mine(config: str | None, synthetic: bool) -> int:
 
     if synthetic:
         txs = make_synthetic_baskets(
-            n_transactions=8_000,
-            n_items=400,
-            avg_basket_size=10,
+            n_transactions=settings.synthetic.n_transactions,
+            n_items=settings.synthetic.n_items,
+            avg_basket_size=settings.synthetic.avg_basket_size,
             seed=settings.pipeline.random_seed,
+            groups=settings.synthetic.planted_groups,
+            group_rate=settings.synthetic.group_rate,
         )
         id_to_name, name_to_id = trivial_id_map(txs)
         ds = BasketDataset(
@@ -138,10 +140,18 @@ def cmd_mine(config: str | None, synthetic: bool) -> int:
     print("Correctness: Apriori, PCY (pairs), FP-Growth agree.")
 
     singletons = singletons_from_itemsets(itemsets_ap)
+    recovery = None
+    if synthetic and settings.synthetic.planted_groups:
+        recovery = group_recovery(pairs_ap, singletons, n_tx, settings.synthetic.planted_groups)
+        print(
+            f"Planted pairs: {recovery['found_at_the_top']} of {recovery['planted_pairs']} are the strongest by lift "
+            f"(lowest {recovery['lowest_planted_lift']}, best random pair {recovery['highest_other_lift']})."
+        )
     write_json(
         out_dir / "frequent_itemsets.json",
         {
             "metadata": {
+                "planted_group_recovery": recovery,
                 "n_transactions": n_tx,
                 "min_support": ms,
                 "max_itemset_size": max_k,

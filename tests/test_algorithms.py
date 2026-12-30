@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from algorithms.apriori import mine_apriori
+from algorithms import fp_growth
 from algorithms.fp_growth import mine_fp_growth
 from algorithms.hashing import pair_bucket
 from algorithms.pcy import mine_pcy_pairs
@@ -40,3 +41,29 @@ def test_apriori_pairs_only_matches_fp_size2() -> None:
     fp2 = mine_fp_growth(txs, ms, max_itemset_size=2)
     ok, msgs = compare_itemsets(ap2, fp2)
     assert ok, msgs
+
+
+def test_fp_tree_shares_prefixes_of_common_items(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Common items go nearest the root. The other order builds almost one path per basket."""
+    created = 0
+    node = fp_growth.FPNode
+
+    def counting(*args):
+        nonlocal created
+        created += 1
+        return node(*args)
+
+    monkeypatch.setattr(fp_growth, "FPNode", counting)
+    # Item 0 is in every basket. Each basket also has its own pair of rarer items.
+    baskets = [frozenset({0, 1 + i % 20, 100 + i % 5}) for i in range(200)]
+    fp_growth.mine_fp_growth(baskets, min_support=2, max_itemset_size=1)
+    root, common, middle, rare = 1, 1, 5, 20
+    assert created == root + common + middle + rare
+
+
+def test_small_tree_order_example() -> None:
+    baskets = [frozenset(b) for b in ({1, 2, 3}, {1, 2}, {1, 3}, {1}, {2, 3})]
+    assert mine_fp_growth(baskets, 2, 3) == {
+        frozenset({1}): 4, frozenset({2}): 3, frozenset({3}): 3,
+        frozenset({1, 2}): 2, frozenset({1, 3}): 2, frozenset({2, 3}): 2,
+    }

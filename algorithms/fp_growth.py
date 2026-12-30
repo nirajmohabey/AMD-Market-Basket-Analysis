@@ -125,7 +125,7 @@ def _mine(
             filtered = [x for x in path if x in frequent_local]
             if not filtered:
                 continue
-            filtered.sort(key=lambda x: (local_counts[x], x))
+            filtered.sort(key=lambda x: (-local_counts[x], x))
             _insert_transaction_with_count(filtered, sub_root, sub_header, cnt)
 
         if sub_header:
@@ -182,7 +182,8 @@ def mine_fp_growth(
         items_in = [i for i in basket if i in frequent_1]
         if not items_in:
             continue
-        items_in.sort(key=lambda x: (frequent_1[x], x))
+        # Most frequent first, so baskets share prefixes and the tree stays small.
+        items_in.sort(key=lambda x: (-frequent_1[x], x))
         _insert_transaction(items_in, root, header)
 
     out: FrequentItemsets = {frozenset([i]): frequent_1[i] for i in frequent_1}
